@@ -19,6 +19,10 @@ public class GlobalExceptionHandler {
         this.statsService = statsService;
     }
 
+    /**
+     * Handles optimistic locking conflicts (version mismatch under concurrent load).
+     * Returns HTTP 409 Conflict and increments the failedConflict stat counter.
+     */
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<Map<String, String>> handleOptimisticLockingFailure(ObjectOptimisticLockingFailureException ex) {
         statsService.incrementFailedConflict();
@@ -27,22 +31,25 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(response, HttpStatus.CONFLICT);
     }
 
+    /**
+     * Handles requests for products that do not exist.
+     * Returns HTTP 404 Not Found.
+     */
+    @ExceptionHandler(ProductNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleProductNotFoundException(ProductNotFoundException ex) {
+        Map<String, String> response = new HashMap<>();
+        response.put("error", "Product not found");
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+    }
+
+    /**
+     * Handles business rule violations such as insufficient stock.
+     * Returns HTTP 400 Bad Request.
+     */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgumentException(IllegalArgumentException ex) {
         Map<String, String> response = new HashMap<>();
         response.put("error", ex.getMessage());
         return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
-    }
-    
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<Map<String, String>> handleRuntimeException(RuntimeException ex) {
-        if ("Product not found".equals(ex.getMessage())) {
-            Map<String, String> response = new HashMap<>();
-            response.put("error", "Product not found");
-            return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
-        }
-        Map<String, String> response = new HashMap<>();
-        response.put("error", "Internal server error");
-        return new ResponseEntity<>(response, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }
